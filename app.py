@@ -1,70 +1,47 @@
 import os
 import threading
-import requests
 from flask import Flask
-from telegram import Update
-from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
+import telebot
+from google import genai
 
-BOT_TOKEN = os.environ["BOT_TOKEN"]
-HF_TOKEN = os.environ["HF_TOKEN"]
+# 1. Environment Variables ከ Render ማንበብ
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
-API_URL = "https://router.huggingface.co/v1/chat/completions"
+# 2. Bot እና Gemini ማስጀመር
+bot = telebot.TeleBot(TELEGRAM_TOKEN)
+client = genai.Client(api_key=GEMINI_API_KEY)
 
-HEADERS = {
-    "Authorization": f"Bearer {HF_TOKEN}",
-    "Content-Type": "application/json"
-}
+# 3. Render እንዳይዘጋው የሚረዳ Flask ሰርቨር
+app = Flask(__name__)
 
-web_app = Flask(__name__)
-
-@web_app.route("/")
+@app.route('/')
 def home():
-    return "DTU Amharic-English Translation Bot is Running 24/7!"
+    return "Bot is running!"
 
-def run_web():
-    port = int(os.environ.get("PORT", 10000))
-    web_app.run(host="0.0.0.0", port=port)
+# /start ሲነካ የሚመልሰው
+@bot.message_handler(commands=['start', 'help'])
+def send_welcome(message):
+    bot.reply_to(message, "ሰላም! የ Gemini AI ቦት ነኝ። የፈለግከውን ጥያቄ ጠይቀኝ!")
 
-def query_model(text):
-    payload = {
-        "model": "Qwen/Qwen2.5-72B-Instruct",
-        "messages": [
-            {
-                "role": "system",
-                "content": "You are an official translator for Debre Tabor University (DTU). Translate the user's Amharic text into clear, formal, and accurate English. Output ONLY the English translation without any extra notes or explanations."
-            },
-            {
-                "role": "user",
-                "content": text
-            }
-        ],
-        "max_tokens": 1000,
-        "temperature": 0.2
-    }
+# ማንኛውም ጽሑፍ ሲላክ ለ Gemini ልኮ መልስ የሚሰጥ
+@bot.message_handler(func=lambda message: True)
+def handle_message(message):
     try:
-        response = requests.post(API_URL, headers=HEADERS, json=payload, timeout=60)
-        if response.status_code != 200:
-            return f"⚠️ ስህተት (Status {response.status_code}): {response.text[:120]}"
-        result = response.json()
-        return result["choices"][0]["message"]["content"].strip()
+        bot.send_chat_action(message.chat.id, 'typing')
+        response = client.models.generate_content(
+            model='gemini-2.5-flash',
+            contents=message.text,
+        )
+        bot.reply_to(message, response.text)
     except Exception as e:
-        return f"⚠️ የግንኙነት ችግር ተፈጥሯል፤ እባክዎ ትንሽ ቆይተው ይሞክሩ። ({str(e)})"
+        bot.reply_to(message, f"ይቅርታ ችግር ተፈጥሯል: {e}")
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "ሰላም! እንኳን ወደ ደብረ ታቦር ዩኒቨርሲቲ (DTU) የማስታወቂያ መተርጎሚያ ቦት በደህና መጡ።\n\n"
-        "የአማርኛ ማስታወቂያ ይላኩልኝና ወዲያውኑ ወደ እንግሊዝኛ ልተርጉምልዎ!"
-    )
-
-async def translate(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    amharic_text = update.message.text
-    wait_msg = await update.message.reply_text("⏳ እየተረጎመ ነው...")
-    english_text = query_model(amharic_text)
-    await wait_msg.edit_text(f"📌 English Translation:\n\n{english_text}")
+# ቦቱን በሌላ Thread ማስኬድ
+def run_bot():
+    bot.infinity_polling()
 
 if __name__ == "__main__":
-    threading.Thread(target=run_web, daemon=True).start()
-    bot_app = ApplicationBuilder().token(BOT_TOKEN).build()
-    bot_app.add_handler(CommandHandler("start", start))
-    bot_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, translate))
-    bot_app.run_polling()
+    threading.Thread(target=run_bot).start()
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
