@@ -5,12 +5,14 @@ from flask import Flask
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
 
-
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 HF_TOKEN = os.environ["HF_TOKEN"]
-API_URL = "https://router.huggingface.co/hf-inference/models/facebook/nllb-200-distilled-600M"
 
-HEADERS = {"Authorization": f"Bearer {HF_TOKEN}"}
+API_URL = "https://huggingface.co"
+HEADERS = {
+    "Authorization": f"Bearer {HF_TOKEN}",
+    "Content-Type": "application/json"
+}
 
 web_app = Flask(__name__)
 
@@ -24,18 +26,26 @@ def run_web():
 
 def query_model(text):
     payload = {
-        "inputs": text,
-        "parameters": {"src_lang": "amh_Ethi", "tgt_lang": "eng_Latn"},
-        
+        "model": "Qwen/Qwen2.5-72B-Instruct",
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are an official translator for Debre Tabor University (DTU). Translate the user's Amharic text into clear, formal, and accurate English. Output ONLY the English translation without any extra notes or explanations."
+            },
+            {
+                "role": "user",
+                "content": text
+            }
+        ],
+        "max_tokens": 1000,
+        "temperature": 0.2
     }
     try:
         response = requests.post(API_URL, headers=HEADERS, json=payload, timeout=60)
         if response.status_code != 200:
-            return f"⚠️ ስህተት (Status {response.status_code}): ሞዴሉ እየተነሳ ሊሆን ይችላል፣ ከ20 ሰከንድ በኋላ ይሞክሩ።"
+            return f"⚠️ ስህተት (Status {response.status_code}): {response.text[:120]}"
         result = response.json()
-        if isinstance(result, list) and len(result) > 0 and "translation_text" in result[0]:
-            return result[0]["translation_text"]
-        return "ይቅርታ፣ ሞዴሉ እየተነሳ ስለሆነ እባክዎ ከ15 ሰከንድ በኋላ እንደገና ይሞክሩ።"
+        return result["choices"][0]["message"]["content"].strip()
     except Exception as e:
         return f"⚠️ የግንኙነት ችግር ተፈጥሯል፤ እባክዎ ትንሽ ቆይተው ይሞክሩ። ({str(e)})"
 
