@@ -26,7 +26,7 @@ def query_model(text):
     payload = {
         "inputs": text,
         "parameters": {"src_lang": "amh_Ethi", "tgt_lang": "eng_Latn"},
-        "options": {"wait_for_model": True}
+        
     }
     try:
         response = requests.post(API_URL, headers=HEADERS, json=payload, timeout=60)
