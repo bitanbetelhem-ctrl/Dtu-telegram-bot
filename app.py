@@ -17,27 +17,27 @@ app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "Bot is running!"
+    return "DTU Notice Translator Bot is running!"
 
-# /start ሲነካ የሚመልሰው
 @bot.message_handler(commands=['start', 'help'])
 def send_welcome(message):
-    bot.reply_to(message, "ሰላም! የ Gemini AI ቦት ነኝ። የፈለግከውን ጥያቄ ጠይቀኝ!")
+    bot.reply_to(message, "ሰላም! የ DTU ማስታወቂያ መተርጎሚያ ቦት ነኝ። ማንኛውንም የአማርኛ ጽሑፍ ይላኩልኝና ወደ እንግሊዝኛ እተረጉምልዎታለሁ።")
 
-# ማንኛውም ጽሑፍ ሲላክ ለ Gemini ልኮ መልስ የሚሰጥ
+# ማንኛውም ጽሑፍ ሲላክ ወደ እንግሊዝኛ የሚተረጉም
 @bot.message_handler(func=lambda message: True)
-def handle_message(message):
+def translate_message(message):
     try:
         bot.send_chat_action(message.chat.id, 'typing')
+        prompt = f"Translate the following Amharic notice or text into clear, natural English. Provide only the English translation:\n\n{message.text}"
+        
         response = client.models.generate_content(
             model='gemini-2.5-flash',
-            contents=message.text,
+            contents=prompt,
         )
-        bot.reply_to(message, response.text)
+        bot.reply_to(message, f"📌 **English Translation:**\n\n{response.text}", parse_mode="Markdown")
     except Exception as e:
-        bot.reply_to(message, f"ይቅርታ ችግር ተፈጥሯል: {e}")
+        bot.reply_to(message, f"⚠️ ስህተት ተፈጥሯል: {e}")
 
-# ቦቱን በሌላ Thread ማስኬድ
 def run_bot():
     bot.infinity_polling()
 
