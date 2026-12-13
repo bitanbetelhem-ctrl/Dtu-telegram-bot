@@ -5,6 +5,7 @@ from flask import Flask
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
 
+
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 HF_TOKEN = os.environ["HF_TOKEN"]
 API_URL = "https://router.huggingface.co/hf-inference/models/facebook/nllb-200-distilled-600M"
