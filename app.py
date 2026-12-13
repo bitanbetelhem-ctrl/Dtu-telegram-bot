@@ -7,9 +7,9 @@ from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, fil
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 HF_TOKEN = os.environ["HF_TOKEN"]
- API_URL = "https://huggingface.co"
+API_URL = "https://huggingface.co"
 HEADERS = {"Authorization": f"Bearer {HF_TOKEN}"}
-# Render.com ሰርቨሩ እንዳይዘጋ የሚጠብቅ ትንሽ ድረ-ገጽ
+
 web_app = Flask(__name__)
 
 @web_app.route("/")
@@ -26,11 +26,16 @@ def query_model(text):
         "parameters": {"src_lang": "amh_Ethi", "tgt_lang": "eng_Latn"},
         "options": {"wait_for_model": True}
     }
-    response = requests.post(API_URL, headers=HEADERS, json=payload, timeout=60)
-    result = response.json()
-    if isinstance(result, list) and "translation_text" in result[0]:
-        return result[0]["translation_text"]
-    return "ይቅርታ፣ ሞዴሉ እየተነሳ ስለሆነ እባክዎ ከ10 ሰከንድ በኋላ እንደገና ይሞክሩ።"
+    try:
+        response = requests.post(API_URL, headers=HEADERS, json=payload, timeout=60)
+        if response.status_code != 200:
+            return f"⚠️ ስህተት (Status {response.status_code}): ሞዴሉ እየተነሳ ሊሆን ይችላል፣ ከ20 ሰከንድ በኋላ ይሞክሩ።"
+        result = response.json()
+        if isinstance(result, list) and len(result) > 0 and "translation_text" in result[0]:
+            return result[0]["translation_text"]
+        return "ይቅርታ፣ ሞዴሉ እየተነሳ ስለሆነ እባክዎ ከ15 ሰከንድ በኋላ እንደገና ይሞክሩ።"
+    except Exception as e:
+        return f"⚠️ የግንኙነት ችግር ተፈጥሯል፤ እባክዎ ትንሽ ቆይተው ይሞክሩ። ({str(e)})"
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
