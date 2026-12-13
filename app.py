@@ -7,7 +7,7 @@ from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, fil
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 HF_TOKEN = os.environ["HF_TOKEN"]
-API_URL = https://router.huggingface.co/hf-inference/models/facebook/nllb-200-distilled-600M
+API_URL = "https://router.huggingface.co/hf-inference/models/facebook/nllb-200-distilled-600M"
 
 HEADERS = {"Authorization": f"Bearer {HF_TOKEN}"}
 
