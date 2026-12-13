@@ -8,7 +8,8 @@ from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, fil
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 HF_TOKEN = os.environ["HF_TOKEN"]
 
-API_URL = "https://huggingface.co"
+API_URL = "https://router.huggingface.co/v1/chat/completions"
+
 HEADERS = {
     "Authorization": f"Bearer {HF_TOKEN}",
     "Content-Type": "application/json"
