@@ -7,9 +7,8 @@ from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, fil
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 HF_TOKEN = os.environ["HF_TOKEN"]
-API_URL = "https://huggingface.co"
+ API_URL = "https://huggingface.co"
 HEADERS = {"Authorization": f"Bearer {HF_TOKEN}"}
-
 # Render.com ሰርቨሩ እንዳይዘጋ የሚጠብቅ ትንሽ ድረ-ገጽ
 web_app = Flask(__name__)
 
